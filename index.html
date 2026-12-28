@@ -22,8 +22,8 @@ button,input,select{font:inherit;color:inherit}
 #lock form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:32px;width:min(360px,100%)}
 #lock h1{margin:0 0 4px;font-size:20px}
 #lock p{margin:0 0 20px;color:var(--muted);font-size:14px}
-#lock input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
-#lock input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+#lock input[type=password]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#lock input[type=password]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 #lock button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
 #lock button:disabled{opacity:.6;cursor:wait}
 #lock .err{color:var(--err);font-size:14px;margin-top:10px;min-height:1.4em}
