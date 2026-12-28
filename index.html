@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>工作日誌</title>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc;
+  --accent:#2f5d50; --accent-soft:#e3ece8; --code:#f1efea; --err:#a33a2a;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--font)}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* 登入 */
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px}
+#lock form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:32px;width:min(360px,100%)}
+#lock h1{margin:0 0 4px;font-size:20px}
+#lock p{margin:0 0 20px;color:var(--muted);font-size:14px}
+#lock input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#lock input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+#lock button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+#lock button:disabled{opacity:.6;cursor:wait}
+#lock .err{color:var(--err);font-size:14px;margin-top:10px;min-height:1.4em}
+#lock label.keep{display:flex;gap:6px;align-items:center;margin-top:12px;font-size:14px;color:var(--muted)}
+
+/* 主畫面 */
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);background:var(--panel);position:sticky;top:0;height:100vh;overflow:auto;padding:16px 0}
+aside h2{font-size:13px;color:var(--muted);font-weight:600;margin:0 16px 8px;letter-spacing:.04em}
+aside .month{font-size:12px;color:var(--muted);margin:14px 16px 4px}
+aside a{display:flex;justify-content:space-between;padding:4px 16px;color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums;font-size:14px}
+aside a:hover{background:var(--bg)}
+aside a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+aside a span{color:var(--muted);font-size:12px}
+main{padding:28px clamp(16px,4vw,48px) 80px;max-width:980px;width:100%}
+header.day{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:16px}
+header.day h1{margin:0;font-size:24px;font-variant-numeric:tabular-nums}
+header.day .sub{color:var(--muted);font-size:14px}
+header.day .nav{margin-left:auto;display:flex;gap:6px}
+header.day .nav button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 10px;cursor:pointer}
+header.day .nav button:disabled{opacity:.4;cursor:default}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.filters button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 12px;font-size:13px;cursor:pointer}
+.filters button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mobile-pick{display:none}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:16px}
+
+.card > summary{list-style:none;cursor:pointer;padding:14px 20px;display:flex;align-items:center;gap:10px;font-weight:600}
+
+.card > summary::-webkit-details-marker{display:none}
+
+.card > summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details[open] > summary::before{transform:rotate(90deg)}
+
+.card > summary .n{margin-left:auto;color:var(--muted);font-weight:400;font-size:13px}
+.md{padding:0 20px 16px;overflow-wrap:anywhere}
+.md h2{font-size:16px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.md h2:first-child{border-top:0;padding-top:0;margin-top:4px}
+.md h3,.md h4{font-size:15px;margin:14px 0 4px}
+.md ul,.md ol{margin:4px 0 8px;padding-left:22px}
+.md li{margin:2px 0}
+.md p{margin:6px 0}
+.md code{font-family:var(--mono);font-size:13px;background:var(--code);padding:1px 4px;border-radius:4px}
+.md pre{background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;font-size:13px}
+.md pre code{background:none;padding:0}
+.md table{border-collapse:collapse;margin:8px 0;font-size:14px;display:block;overflow:auto}
+.md th,.md td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.md blockquote{margin:6px 0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+.md a{color:var(--accent)}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;font-size:13px}
+.toolbar button{border:0;background:none;color:var(--accent);cursor:pointer;padding:0}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr}
+  aside{display:none}
+  .mobile-pick{display:block;margin-bottom:12px}
+  .mobile-pick select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  header.day .nav{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div id="lock">
+  <form id="lockForm" autocomplete="off">
+    <h1>工作日誌</h1>
+    <p>請輸入密碼</p>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="密碼" autofocus>
+    <label class="keep"><input id="keep" type="checkbox">在這台電腦記住密碼</label>
+    <button id="go" type="submit">開啟</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <aside id="dates" aria-label="日期"></aside>
+  <main>
+    <div class="mobile-pick"><select id="datePick" aria-label="選日期"></select></div>
+    <header class="day">
+      <h1 id="dayTitle"></h1>
+      <span class="sub" id="daySub"></span>
+      <div class="nav">
+        <button id="prev" type="button">← 前一天</button>
+        <button id="next" type="button">後一天 →</button>
+      </div>
+    </header>
+    <div class="filters" id="filters"></div>
+    <div class="toolbar"><button id="openAll" type="button">全部展開</button><button id="closeAll" type="button">全部收合</button></div>
+    <div id="entries"></div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const WEEK = "日一二三四五六";
+let DAYS = {}, DATES = [], CUR = null, FILTER = null;
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function unlock(pw){
+  const man = await (await fetch("data/index.json", {cache:"no-cache"})).json();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt:b64(man.salt), iterations:man.iter},
+    base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const parts = await Promise.all(man.files.map(async m => {
+    const buf = new Uint8Array(await (await fetch(`data/${m}.bin`, {cache:"no-cache"})).arrayBuffer());
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:buf.slice(0,12)}, key, buf.slice(12));
+    const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    return JSON.parse(txt);
+  }));
+  const days = {};
+  for (const p of parts) Object.assign(days, p);
+  return days;
+}
+
+$("#lockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pw = $("#pw").value.trim();
+  if (!pw) return;
+  $("#go").disabled = true; $("#go").textContent = "解密中…"; $("#err").textContent = "";
+  try {
+    DAYS = await unlock(pw);
+    if ($("#keep").checked) localStorage.setItem("wl-pw", pw); else sessionStorage.setItem("wl-pw", pw);
+    start();
+  } catch (err) {
+    localStorage.removeItem("wl-pw"); sessionStorage.removeItem("wl-pw");
+    $("#err").textContent = err && err.name === "OperationError" ? "密碼不對" : "讀取失敗，請重新整理再試一次";
+    $("#go").disabled = false; $("#go").textContent = "開啟";
+  }
+});
+
+/* ---------- Markdown（只處理日誌會用到的） ---------- */
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function inline(s){
+  const codes = [];
+  s = esc(s).replace(/`([^`]+)`/g, (_, c) => (codes.push(c), `\u0000${codes.length-1}\u0000`));
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+       .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+       .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+function md(src){
+  const lines = src.replace(/\r/g, "").split("\n");
+  let out = [], i = 0;
+  while (i < lines.length){
+    let l = lines[i];
+    if (/^```/.test(l)){
+      const buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
+    }
+    let h = l.match(/^(#{1,6})\s+(.*)/);
+    if (h){ const n = Math.min(Math.max(h[1].length, 2), 4); out.push(`<h${n}>${inline(h[2])}</h${n}>`); i++; continue; }
+    if (/^\s*\|/.test(l) && i+1 < lines.length && /^\s*\|?\s*:?-+/.test(lines[i+1])){
+      const row = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const head = row(l); i += 2; const body = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) body.push(row(lines[i++]));
+      out.push("<table><thead><tr>" + head.map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.map(r => "<tr>" + r.map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(l)){
+      const stack = []; let html = "";
+      while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])){
+        const m = lines[i].match(/^(\s*)([-*+]|\d+\.)\s+(.*)/);
+        const ind = m[1].length, tag = /\d/.test(m[2]) ? "ol" : "ul";
+        while (stack.length && ind < stack[stack.length-1].ind){ html += `</li></${stack.pop().tag}>`; }
+        if (!stack.length || ind > stack[stack.length-1].ind){ html += `<${tag}><li>`; stack.push({ind, tag}); }
+        else html += "</li><li>";
+        html += inline(m[3]); i++;
+        while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*+]|\d+\.)\s+/.test(lines[i])) html += " " + inline(lines[i++].trim());
+      }
+      while (stack.length) html += `</li></${stack.pop().tag}>`;
+      out.push(html); continue;
+    }
+    if (/^>\s?/.test(l)){
+      const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+      out.push(`<blockquote>${md(buf.join("\n"))}</blockquote>`); continue;
+    }
+    if (!l.trim()){ i++; continue; }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|\s*([-*+]|\d+\.)\s|>|\s*\|)/.test(lines[i])) buf.push(lines[i++]);
+    if (!buf.length) buf.push(lines[i++]);
+    out.push(`<p>${buf.map(inline).join("<br>")}</p>`);
+  }
+  return out.join("\n");
+}
+
+/* ---------- 畫面 ---------- */
+const fmtDay = d => { const t = new Date(d + "T00:00:00"); return `${d}（${WEEK[t.getDay()]}）`; };
+
+function start(){
+  DATES = Object.keys(DAYS).sort().reverse();
+  $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+  let html = "<h2>日期</h2>", month = "";
+  for (const d of DATES){
+    if (d.slice(0,7) !== month){ month = d.slice(0,7); html += `<div class="month">${month.replace("-", " 年 ")} 月</div>`; }
+    html += `<a href="#${d}" data-d="${d}">${d.slice(5)}<span>${Object.keys(DAYS[d]).length} 項</span></a>`;
+  }
+  $("#dates").innerHTML = html;
+  $("#datePick").innerHTML = DATES.map(d => `<option value="${d}">${fmtDay(d)}・${Object.keys(DAYS[d]).length} 項</option>`).join("");
+  $("#datePick").onchange = e => location.hash = e.target.value;
+  $("#prev").onclick = () => go(1); $("#next").onclick = () => go(-1);
+  $("#openAll").onclick = () => document.querySelectorAll("#entries details").forEach(x => x.open = true);
+  $("#closeAll").onclick = () => document.querySelectorAll("#entries details").forEach(x => x.open = false);
+  window.onhashchange = route; route();
+}
+function go(step){ const i = DATES.indexOf(CUR) + step; if (i >= 0 && i < DATES.length) location.hash = DATES[i]; }
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  CUR = DAYS[h] ? h : DATES[0];
+  render();
+}
+function render(){
+  const per = DAYS[CUR] || {}, names = Object.keys(per).sort();
+  if (FILTER && !per[FILTER]) FILTER = null;
+  $("#dayTitle").textContent = fmtDay(CUR);
+  $("#daySub").textContent = `${names.length} 個專案有進度`;
+  const i = DATES.indexOf(CUR);
+  $("#prev").disabled = i >= DATES.length - 1; $("#next").disabled = i <= 0;
+  $("#datePick").value = CUR;
+  document.querySelectorAll("#dates a").forEach(a => {
+    const on = a.dataset.d === CUR; a.classList.toggle("on", on);
+    if (on) a.scrollIntoView({block:"nearest"});
+  });
+  $("#filters").innerHTML = [`<button type="button" data-f="" class="${FILTER ? "" : "on"}">全部</button>`]
+    .concat(names.map(n => `<button type="button" data-f="${esc(n)}" class="${FILTER === n ? "on" : ""}">${esc(n)}</button>`)).join("");
+  $("#filters").querySelectorAll("button").forEach(b => b.onclick = () => { FILTER = b.dataset.f || null; render(); });
+  const show = FILTER ? [FILTER] : names;
+  $("#entries").innerHTML = show.length ? show.map(n => {
+    const body = per[n].replace(/^#\s+\d{4}-\d{2}-\d{2}.*\n/, "");
+    const items = (body.match(/^\s*-\s+`[0-9a-f]{7,}`/gm) || []).length;
+    return `<details class="card" open><summary>${esc(n)}<span class="n">${items ? items + " 個 commit" : ""}</span></summary><div class="md">${md(body)}</div></details>`;
+  }).join("")
+  : '<div class="empty">這天沒有日誌</div>';
+  window.scrollTo(0, 0);
+}
+
+const saved = localStorage.getItem("wl-pw") || sessionStorage.getItem("wl-pw");
+if (saved){ $("#pw").value = saved; $("#keep").checked = !!localStorage.getItem("wl-pw"); $("#lockForm").requestSubmit(); }
+</script>
+</body>
+</html>
